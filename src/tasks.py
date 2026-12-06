@@ -10,9 +10,11 @@ def squared_error(ys_pred, ys):
 def mean_squared_error(ys_pred, ys):
     return (ys - ys_pred).square().mean()
 
-
 def accuracy(ys_pred, ys):
     return (ys == ys_pred.sign()).float()
+
+def mean_similiarity(preds_1, preds_2):
+    return (preds_1 - preds_2).square().mean()
 
 
 sigmoid = torch.nn.Sigmoid()
@@ -42,6 +44,10 @@ class Task:
 
     @staticmethod
     def get_metric():
+        raise NotImplementedError
+
+    @staticmethod
+    def get_sim_metric():
         raise NotImplementedError
 
     @staticmethod
@@ -105,6 +111,10 @@ class LinearRegression(Task):
     @staticmethod
     def get_metric():
         return squared_error
+
+    @staticmethod
+    def get_sim_metric():
+        return mean_similiarity
 
     @staticmethod
     def get_training_metric():

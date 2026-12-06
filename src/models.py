@@ -10,6 +10,8 @@ import xgboost as xgb
 
 from base_models import NeuralNetwork, ParallelNetworks
 
+#Need to implement ridge regression model with TA suggestion
+
 
 def build_model(conf):
     if conf.family == "gpt2":
@@ -32,6 +34,11 @@ def get_relevant_baselines(task_name):
             (LeastSquaresModel, {}),
             (NNModel, {"n_neighbors": 3}),
             (AveragingModel, {}),
+        ],
+        "noisy_linear_regression": [
+                    (LeastSquaresModel, {}),
+                    (NNModel, {"n_neighbors": 3}),
+                    (AveragingModel, {}),
         ],
         "linear_classification": [
             (NNModel, {"n_neighbors": 3}),
@@ -201,6 +208,71 @@ class LeastSquaresModel:
             preds.append(pred[:, 0, 0])
 
         return torch.stack(preds, dim=1)
+
+
+class RidgeRegressionModel:
+    def __init__(self, sigma, tau=1.0):
+        """
+        Bayesian ridge regression.
+
+        Args:
+            tau: Standard deviation of the Gaussian prior on weights.
+            sigma: Standard deviation of observation noise.
+
+        The regularization parameter is lambda = sigma^2 / tau^2.
+        """
+        if tau <= 0 or sigma < 0:
+            raise ValueError("tau must be positive and sigma must be non-negative.")
+
+        self.tau = tau
+        self.sigma = sigma
+        self.lam = sigma**2 / tau**2
+
+        self.name = f"ridge_tau={tau}_sigma={sigma}_lambda={self.lam}"
+
+    def __call__(self, xs, ys, inds=None):
+        xs, ys = xs.cpu(), ys.cpu()
+
+        if inds is None:
+            inds = range(ys.shape[1])
+        else:
+            if max(inds) >= ys.shape[1] or min(inds) < 0:
+                raise ValueError("inds contain indices where xs and ys are not defined")
+
+        preds = []
+
+        for i in inds:
+            if i == 0:
+                preds.append(torch.zeros_like(ys[:, 0]))
+                continue
+
+            train_xs = xs[:, :i]
+            train_ys = ys[:, :i]
+            test_x = xs[:, i : i + 1]
+
+            # X^T X + lambda I
+            xtx = train_xs.transpose(1, 2) @ train_xs
+
+            identity = torch.eye(
+                xs.shape[2],
+                device=xs.device,
+                dtype=xs.dtype
+            ).unsqueeze(0)
+
+            regularized_xtx = xtx + self.lam * identity
+
+            # X^T y
+            xty = train_xs.transpose(1, 2) @ train_ys.unsqueeze(-1)
+
+            # Ridge solution
+            ws = torch.linalg.solve(regularized_xtx, xty)
+
+            # Predict
+            pred = test_x @ ws
+            preds.append(pred[:, 0, 0])
+
+        return torch.stack(preds, dim=1)
+
 
 
 class AveragingModel:
