@@ -39,11 +39,14 @@ are as follows (starting from `src`):
 
 - The `eval.ipynb` notebook contains code to load our own pre-trained models, plot the pre-computed metrics, and evaluate them on new data.
 
-## Running Project
-
-To run training, use yamls
 - `train.py` takes as argument a configuration yaml from `conf` and trains the corresponding model. You can try `python train.py --config conf/toy.yaml` for a quick training run.
 - To run experiment for SoDL project, run `python experiment.py`
+
+## Running Project
+
+To run training, use yamls `noisy_LR_half` and `noisy_LR_1` to get noisy trained models. We use the base linear model for 0.0 noise.
+
+To run evaluation, change `run_dir` and `save_dir` to your directories and run `python experiment.py`
 
 # Maintainers
 * [Shivam Garg](https://cs.stanford.edu/~shivamg/)
